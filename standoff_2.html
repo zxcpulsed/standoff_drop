@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STANDOFF 2 DROP | Розыгрыш ножей и промокодов</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Rajdhani & Inter для тактического киберспортивного стиля -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome для иконок -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tone.js для синтезированных звуков рулетки и кликов (без внешних файлов) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Rajdhani', 'sans-serif'],
+                    },
+                    colors: {
+                        so2: {
+                            bg: '#090b10',
+                            card: '#11151f',
+                            border: '#1e2536',
+                            gold: '#ffb800',
+                            orange: '#ff5e00',
+                            arcane: '#e11d48',
+                            nameless: '#f59e0b',
+                            legendary: '#d946ef',
+                        }
+                    },
+                    animation: {
+                        'pulse-glow': 'pulseGlow 2s infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                        'shimmer': 'shimmer 2.5s infinite linear',
+                    },
+                    keyframes: {
+                        pulseGlow: {
+                            '0%, 100%': { boxShadow: '0 0 20px rgba(255, 184, 0, 0.45), 0 0 40px rgba(255, 94, 0, 0.25)' },
+                            '50%': { boxShadow: '0 0 35px rgba(255, 184, 0, 0.8), 0 0 65px rgba(255, 94, 0, 0.5)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px) rotate(-2deg)' },
+                            '50%': { transform: 'translateY(-10px) rotate(2deg)' },
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-200% 0' },
+                            '100%': { backgroundPosition: '200% 0' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #090b10;
+            color: #f8fafc;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(255, 184, 0, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 30%, rgba(255, 94, 0, 0.07) 0%, transparent 45%),
+                linear-gradient(to bottom, rgba(17, 21, 31, 0.8), #090b10);
+        }
+
+        /* Тактическая сетка на фоне */
+        .tactical-grid {
+            background-size: 40px 40px;
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        }
+
+        /* Скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090b10;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e2536;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ffb800;
+        }
+
+        /* Рулетка анимация */
+        #roulette-track {
+            will-change: transform;
+        }
+
+        .rarity-glow-arcane {
+            box-shadow: inset 0 -35px 40px -15px rgba(225, 29, 72, 0.35);
+            border-bottom: 3px solid #e11d48;
+        }
+        .rarity-glow-nameless {
+            box-shadow: inset 0 -35px 40px -15px rgba(245, 158, 11, 0.45);
+            border-bottom: 3px solid #f59e0b;
+        }
+    </style>
+</head>
+<body class="tactical-grid min-h-screen flex flex-col antialiased selection:bg-so2-gold selection:text-black">
+
+    <!-- Уведомление (Toast) вместо alert() -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Верхняя панель навигации -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-so2-bg/85 border-b border-so2-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Логотип -->
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-so2-gold to-so2-orange flex items-center justify-center text-black font-display font-bold text-xl shadow-lg group-hover:scale-105 transition-transform">
+                    SO2
+                </div>
+                <div>
+                    <span class="font-display font-bold text-xl tracking-wider text-white block leading-none">STANDOFF <span class="text-so2-gold">DROP</span></span>
+                    <span class="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">Официальный раздатчик</span>
+                </div>
+            </a>
+
+            <!-- Навигация (Десктоп) -->
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+                <a href="#roulette-section" class="hover:text-so2-gold transition-colors">Рулетка промокодов</a>
+                <a href="#knives-section" class="hover:text-so2-gold transition-colors">Призовой фонд</a>
+                <a href="#live-feed" class="hover:text-so2-gold transition-colors flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                    Лента побед
+                </a>
+            </nav>
+
+            <!-- Кнопка Telegram в шапке -->
+            <div class="flex items-center gap-3">
+                <button id="sound-toggle" title="Включить/выключить звук" class="p-2.5 rounded-lg bg-so2-card border border-so2-border text-slate-400 hover:text-so2-gold transition-colors cursor-pointer">
+                    <i class="fa-solid fa-volume-high" id="sound-icon"></i>
+                </button>
+                <a href="https://t.me/your_channel_here" target="_blank" rel="noopener noreferrer" data-tg-link
+                   class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/40 text-sky-400 font-semibold text-sm transition-all">
+                    <i class="fa-brands fa-telegram text-lg"></i>
+                    <span class="hidden sm:inline">Наш Telegram</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Главный экран (Hero Section) -->
+    <main class="flex-grow">
+        <section class="relative pt-10 pb-16 sm:pt-16 sm:pb-24 overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+
+                    <!-- Левая колонка: Заголовок, таймер, главная кнопка "Получить нож" -->
+                    <div class="lg:col-span-7 text-center lg:text-left space-y-6">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-so2-gold/10 border border-so2-gold/30 text-so2-gold text-xs font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-fire-flame-curved"></i>
+                            Сезонный мега-розыгрыш 2026
+                        </div>
+
+                        <h1 class="font-display font-bold text-4xl sm:text-6xl lg:text-7xl uppercase tracking-tight leading-[1.05]">
+                            Забери свой <br>
+                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-so2-gold via-amber-400 to-so2-orange">
+                                Легендарный нож
+                            </span> <br>
+                            и промокоды SO2
+                        </h1>
+
+                        <p class="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                            Крути бесплатную рулетку промокодов прямо на сайте каждый день и участвуй в главном розыгрыше <span class="text-white font-semibold">Karambit Gold</span> и <span class="text-white font-semibold">Butterfly Dragon Glass</span> в нашем Telegram-канале.
+                        </p>
+
+                        <!-- Таймер обратного отсчета до розыгрыша ножа -->
+                        <div class="bg-so2-card/90 border border-so2-border rounded-2xl p-4 sm:p-5 max-w-lg mx-auto lg:mx-0">
+                            <div class="flex items-center justify-between text-xs uppercase tracking-wider text-slate-400 mb-3 font-semibold">
+                                <span><i class="fa-regular fa-clock text-so2-gold mr-1.5"></i>До итогов розыгрыша ножа:</span>
+                                <span class="text-emerald-400">Участие бесплатное</span>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2 sm:gap-3 text-center">
+                                <div class="bg-so2-bg border border-so2-border rounded-xl py-2.5">
+                                    <span id="timer-days" class="font-display font-bold text-2xl sm:text-3xl text-white block">02</span>
+                                    <span class="text-[11px] text-slate-500 uppercase">Дней</span>
+                                </div>
+                                <div class="bg-so2-bg border border-so2-border rounded-xl py-2.5">
+                                    <span id="timer-hours" class="font-display font-bold text-2xl sm:text-3xl text-white block">14</span>
+                                    <span class="text-[11px] text-slate-500 uppercase">Часов</span>
+                                </div>
+                                <div class="bg-so2-bg border border-so2-border rounded-xl py-2.5">
+                                    <span id="timer-minutes" class="font-display font-bold text-2xl sm:text-3xl text-white block">45</span>
+                                    <span class="text-[11px] text-slate-500 uppercase">Минут</span>
+                                </div>
+                                <div class="bg-so2-bg border border-so2-border rounded-xl py-2.5">
+                                    <span id="timer-seconds" class="font-display font-bold text-2xl sm:text-3xl text-so2-gold block">30</span>
+                                    <span class="text-[11px] text-slate-500 uppercase">Секунд</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ГЛАВНАЯ КНОПКА "ПОЛУЧИТЬ НОЖ" (Ведет на Telegram канал) -->
+                        <div class="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+                            <a href="https://t.me/your_channel_here" target="_blank" rel="noopener noreferrer" data-tg-link
+                               class="w-full sm:w-auto group relative inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-so2-gold via-amber-500 to-so2-orange text-black font-display font-bold text-xl sm:text-2xl uppercase tracking-wider animate-pulse-glow hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 cursor-pointer shadow-2xl">
+                                <svg class="w-7 h-7 fill-current transition-transform group-hover:rotate-12" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                                </svg>
+                                <span>Получить нож</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-sm opacity-75"></i>
+                            </a>
+
+                            <a href="#roulette-section"
+                               class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-so2-card hover:bg-so2-border/80 border border-so2-border text-white font-semibold text-base transition-all">
+                                <i class="fa-solid fa-ticket text-so2-gold"></i>
+                                <span>Забрать промокод</span>
+                            </a>
+                        </div>
+
+                        <p class="text-xs text-slate-500 flex items-center justify-center lg:justify-start gap-2">
+                            <i class="fa-solid fa-shield-halved text-emerald-500"></i>
+                            Пароль от аккаунта не требуется — призы выдаются по игровому ID или трейдом
+                        </p>
+                    </div>
+
+                    <!-- Правая колонка: Визуал главного приза (Karambit Gold) -->
+                    <div class="lg:col-span-5 relative flex justify-center">
+                        <div class="relative w-full max-w-md aspect-square rounded-3xl bg-gradient-to-b from-so2-card to-so2-bg border border-so2-gold/30 p-6 flex flex-col justify-between shadow-2xl overflow-hidden">
+                            <div class="flex items-center justify-between">
+                                <span class="px-3 py-1 rounded-md bg-amber-500/20 border border-amber-500/50 text-amber-400 text-xs font-bold uppercase tracking-wider">
+                                    ★ Nameless Collection
+                                </span>
+                                <span class="text-xs font-mono text-slate-400">~ 45,000 G</span>
+                            </div>
+
+                            <div class="my-auto py-4 flex items-center justify-center animate-float">
+                                <svg class="w-full h-56 drop-shadow-[0_20px_30px_rgba(255,184,0,0.4)]" viewBox="0 0 400 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <defs>
+                                        <linearGradient id="goldBlade" x1="60" y1="40" x2="320" y2="180" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#FFF3B0"/>
+                                            <stop offset="35%" stop-color="#FFB800"/>
+                                            <stop offset="70%" stop-color="#D97706"/>
+                                            <stop offset="100%" stop-color="#FDE047"/>
+                                        </linearGradient>
+                                        <linearGradient id="darkHandle" x1="220" y1="120" x2="360" y2="210" gradientUnits="userSpaceOnUse">
+                                            <stop offset="0%" stop-color="#1E293B"/>
+                                            <stop offset="100%" stop-color="#090D16"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <path d="M55 155C75 75 155 40 245 78L228 118C165 92 105 112 55 155Z" fill="url(#goldBlade)" stroke="#FEF08A" stroke-width="2"/>
+                                    <path d="M78 140C105 88 165 66 232 92" stroke="#92400E" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+                                    <path d="M235 72C265 86 298 112 318 142L295 162C272 142 246 125 220 118L235 72Z" fill="url(#darkHandle)" stroke="#FFB800" stroke-width="2"/>
+                                    <circle cx="255" cy="105" r="4" fill="#FFB800"/>
+                                    <circle cx="282" cy="126" r="4" fill="#FFB800"/>
+                                    <circle cx="328" cy="172" r="24" stroke="url(#goldBlade)" stroke-width="9" fill="#090B10"/>
+                                    <circle cx="328" cy="172" r="15" stroke="#78350F" stroke-width="1.5"/>
+                                </svg>
+                            </div>
+
+                            <div class="bg-so2-bg/90 backdrop-blur border border-so2-border rounded-2xl p-4 flex items-center justify-between gap-3">
+                                <div>
+                                    <div class="text-xs text-so2-gold font-semibold uppercase">Главный приз недели</div>
+                                    <div class="font-display font-bold text-xl text-white">Karambit "Gold"</div>
+                                </div>
+                                <a href="https://t.me/your_channel_here" target="_blank" rel="noopener noreferrer" data-tg-link
+                                   class="px-4 py-2.5 rounded-xl bg-so2-gold hover:bg-amber-400 text-black font-bold text-sm transition-colors whitespace-nowrap">
+                                    Участвовать <i class="fa-solid fa-chevron-right ml-1"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция 2: Интерактивная рулетка промокодов -->
+        <section id="roulette-section" class="py-16 bg-so2-card/40 border-y border-so2-border">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-2xl mx-auto mb-10 space-y-3">
+                    <span class="text-so2-gold font-display font-bold tracking-widest uppercase text-sm">Ежедневный бонус</span>
+                    <h2 class="font-display font-bold text-3xl sm:text-5xl uppercase text-white">Рулетка промокодов</h2>
+                    <p class="text-slate-400 text-sm sm:text-base">
+                        Нажми «Крутить рулетку», чтобы испытать удачу и моментально получить рабочий промокод на голду, кейсы или скины Standoff 2.
+                    </p>
+                </div>
+
+                <div class="bg-so2-bg border border-so2-border rounded-3xl p-4 sm:p-8 shadow-2xl relative overflow-hidden">
+                    <div class="relative w-full h-44 sm:h-52 bg-so2-card rounded-2xl border border-so2-border overflow-hidden select-none">
+                        <!-- Центральный указатель -->
+                        <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-1 bg-so2-gold z-20 shadow-[0_0_15px_#ffb800]">
+                            <div class="w-4 h-4 bg-so2-gold rotate-45 -translate-x-[6px] -translate-y-2"></div>
+                            <div class="w-4 h-4 bg-so2-gold rotate-45 -translate-x-[6px] absolute bottom-0 translate-y-2"></div>
+                        </div>
+
+                        <div class="absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-so2-bg to-transparent z-10 pointer-events-none"></div>
+                        <div class="absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-so2-bg to-transparent z-10 pointer-events-none"></div>
+
+                        <div id="roulette-track" class="flex items-center h-full gap-3 px-4"></div>
+                    </div>
+
+                    <div class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-3 text-sm text-slate-400">
+                            <span class="px-3 py-1 rounded-lg bg-so2-card border border-so2-border text-white font-semibold">
+                                Бесплатных попыток: <span id="spins-left" class="text-so2-gold">3</span>
+                            </span>
+                            <span class="hidden md:inline">Промокод активируется в игре в разделе «Магазин → Промокод»</span>
+                        </div>
+
+                        <button id="spin-btn"
+                                class="w-full sm:w-auto px-8 py-4 rounded-xl bg-gradient-to-r from-so2-gold to-so2-orange hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-black font-display font-bold text-xl uppercase tracking-wider transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span id="spin-btn-text">Крутить рулетку</span>
+                        </button>
+                    </div>
+
+                    <!-- Блок с выпавшим промокодом -->
+                    <div id="won-promo-box" class="hidden mt-6 p-5 rounded-2xl bg-gradient-to-r from-so2-gold/15 via-so2-card to-so2-orange/15 border border-so2-gold/50 transition-all">
+                        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                            <div class="text-center md:text-left">
+                                <div class="text-xs uppercase tracking-wider text-so2-gold font-bold mb-1">
+                                    <i class="fa-solid fa-circle-check mr-1"></i> Поздравляем! Ваш промокод готов:
+                                </div>
+                                <div id="won-prize-title" class="text-white font-bold text-lg">Кейс "Fable" + 50 Gold</div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-center gap-3 w-full md:w-auto">
+                                <div class="px-5 py-3 rounded-xl bg-so2-bg border border-so2-gold/40 font-mono font-bold text-lg sm:text-xl text-so2-gold tracking-widest select-all" id="won-promo-code">
+                                    SO2-GOLD-2026
+                                </div>
+                                <button id="copy-promo-btn"
+                                        class="px-5 py-3 rounded-xl bg-so2-gold hover:bg-amber-400 text-black font-bold text-sm uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer">
+                                    <i class="fa-regular fa-copy"></i>
+                                    <span>Скопировать</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция 3: Витрина ножей из розыгрыша -->
+        <section id="knives-section" class="py-16">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+                    <div>
+                        <span class="text-so2-orange font-display font-bold tracking-widest uppercase text-sm">Призовой фонд</span>
+                        <h2 class="font-display font-bold text-3xl sm:text-5xl uppercase text-white mt-1">Ножи в розыгрыше</h2>
+                    </div>
+                    <a href="https://t.me/your_channel_here" target="_blank" rel="noopener noreferrer" data-tg-link
+                       class="inline-flex items-center gap-2 text-so2-gold hover:text-amber-300 font-semibold text-sm transition-colors">
+                        <span>Все условия розыгрыша в Telegram</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Karambit Gold -->
+                    <div class="group bg-so2-card border border-so2-border hover:border-amber-500/60 rounded-2xl p-6 flex flex-col justify-between transition-all duration-300 rarity-glow-nameless">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="px-2.5 py-1 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase">Nameless</span>
+                                <span class="text-xs text-slate-400 font-mono">1 место</span>
+                            </div>
+                            <div class="h-40 flex items-center justify-center my-4 group-hover:scale-105 transition-transform duration-300">
+                                <svg class="w-48 h-32 drop-shadow-[0_10px_20px_rgba(245,158,11,0.35)]" viewBox="0 0 300 180" fill="none">
+                                    <path d="M35 120C55 55 120 30 190 60L176 92C125 70 78 86 35 120Z" fill="#FFB800" stroke="#FEF08A" stroke-width="2"/>
+                                    <path d="M182 55C206 66 232 86 248 110L230 125C212 110 192 96 172 91L182 55Z" fill="#1E293B" stroke="#FFB800" stroke-width="1.5"/>
+                                    <circle cx="256" cy="134" r="18" stroke="#FFB800" stroke-width="7" fill="#090B10"/>
+                                </svg>
+                            </div>
+                            <h3 class="font-display font-bold text-2xl text-white">Karambit "Gold"</h3>
+                            <p class="text-slate-400 text-sm mt-1">Легендарный золотой керамбит из коллекции Nameless. Главный приз этого месяца.</p>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-so2-border flex items-center justify-between">
+                            <span class="text-sm font-bold text-amber-400">45,000 G</span>
+                            <a href="https://t.me/your_channel_here" target="_blank" rel="noopener noreferrer" data-tg-link
+                               class="px-4 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-400 hover:text-black font-bold text-xs uppercase tracking-wider transition-all">
+                                Получить нож
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Butterfly Dragon Glass -->
+                    <div class="group bg-so2-card border border-so2-border hover:border-rose-500/60 rounded-2xl p-6 flex flex-col justify-between transition-all duration-300 rarity-glow-arcane">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="px-2.5 py-1 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-bold uppercase">Arcane</span>
+                                <span class="text-xs text-slate-400 font-mono">2 место</span>
+                            </div>
+                            <div class="h-40 flex items-center justify-center my-4 group-hover:scale-105 transition-transform duration-300">
+                                <svg class="w-52 h-32 drop-shadow-[0_10px_20px_rgba(225,29,72,0.35)]" viewBox="0 0 320 180" fill="none">
+                                    <path d="M40 90L155 68L170 90L155 112L40 90Z" fill="#38BDF8" stroke="#E0F2FE" stroke-width="2"/>
+                                    <path d="M65 90L148 77L158 90L148 103L65 90Z" fill="#0284C7"/>
+                                    <rect x="172" y="62" width="105" height="16" rx="6" transform="rotate(-12 172 62)" fill="#1E293B" stroke="#E11D48" stroke-width="2"/>
+                                    <rect x="172" y="102" width="105" height="16" rx="6" transform="rotate(12 172 102)" fill="#1E293B" stroke="#E11D48" stroke-width="2"/>
+                                </svg>
+                            </div>
+                            <h3 class="font-display font-bold text-2xl text-white">Butterfly "Dragon Glass"</h3>
+                            <p class="text-slate-400 text-sm mt-1">Культовый нож-бабочка с ледяным клинком и фирменной анимацией осмотра.</p>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-so2-border flex items-center justify-between">
+                            <span class="text-sm font-bold text-rose-400">6,400 G</span>
+                            <a href="https://t.me/your_channel_here" target="_blank" rel="noopener noreferrer" data-tg-link
+                               class="px-4 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white font-bold text-xs uppercase tracking-wider transition-all">
+                                Получить нож
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- M9 Bayonet Scratch -->
+                    <div class="group bg-so2-card border border-so2-border hover:border-rose-500/60 rounded-2xl p-6 flex flex-col justify-between transition-all duration-300 rarity-glow-arcane">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="px-2.5 py-1 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-bold uppercase">Arcane</span>
+                                <span class="text-xs text-slate-400 font-mono">3 место</span>
+                            </div>
+                            <div class="h-40 flex items-center justify-center my-4 group-hover:scale-105 transition-transform duration-300">
+                                <svg class="w-52 h-32 drop-shadow-[0_10px_20px_rgba(225,29,72,0.35)]" viewBox="0 0 320 180" fill="none">
+                                    <path d="M35 82H175V106H55C42 106 35 95 35 82Z" fill="#CBD5E1" stroke="#F8FAFC" stroke-width="2"/>
+                                    <path d="M75 82L82 74L89 82L96 74L103 82L110 74L117 82" stroke="#F8FAFC" stroke-width="2"/>
+                                    <path d="M85 88L102 102M105 88L122 102M125 88L142 102" stroke="#E11D48" stroke-width="3" stroke-linecap="round"/>
+                                    <rect x="175" y="64" width="12" height="54" rx="3" fill="#E11D48"/>
+                                    <rect x="187" y="76" width="88" height="28" rx="6" fill="#0F172A" stroke="#475569" stroke-width="2"/>
+                                </svg>
+                            </div>
+                            <h3 class="font-display font-bold text-2xl text-white">M9 Bayonet "Scratch"</h3>
+                            <p class="text-slate-400 text-sm mt-1">Массивный штык-нож M9 с агрессивным дизайном для ценителей классики.</p>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-so2-border flex items-center justify-between">
+                            <span class="text-sm font-bold text-rose-400">11,200 G</span>
+                            <a href="https://t.me/your_channel_here" target="_blank" rel="noopener noreferrer" data-tg-link
+                               class="px-4 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white font-bold text-xs uppercase tracking-wider transition-all">
+                                Получить нож
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция 4: Лента последних победителей + Финальный призыв -->
+        <section id="live-feed" class="py-16 bg-so2-card/40 border-t border-so2-border">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+                    <div class="lg:col-span-7 bg-so2-bg border border-so2-border rounded-2xl p-6">
+                        <div class="flex items-center justify-between mb-5">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <h3 class="font-display font-bold text-2xl uppercase text-white">Последние выдачи</h3>
+                            </div>
+                            <span class="text-xs text-slate-400">Обновляется в реальном времени</span>
+                        </div>
+
+                        <div id="winners-list" class="space-y-3"></div>
+                    </div>
+
+                    <div class="lg:col-span-5 bg-gradient-to-br from-so2-card via-so2-bg to-so2-card border border-so2-gold/40 rounded-2xl p-6 sm:p-8 text-center space-y-5 shadow-xl">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 text-3xl">
+                            <i class="fa-brands fa-telegram"></i>
+                        </div>
+
+                        <h3 class="font-display font-bold text-3xl uppercase text-white">
+                            Хочешь забрать нож?
+                        </h3>
+
+                        <p class="text-slate-400 text-sm leading-relaxed">
+                            Все главные розыгрыши ножей, секретные промокоды на 500+ голды и итоги конкурсов публикуются исключительно в нашем Telegram-канале.
+                        </p>
+
+                        <ul class="text-left text-sm text-slate-300 space-y-2.5 bg-so2-bg/80 p-4 rounded-xl border border-so2-border">
+                            <li class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-check text-so2-gold"></i>
+                                <span>Еженедельный розыгрыш 3-х ножей</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-check text-so2-gold"></i>
+                                <span>Свежие промокоды каждый вечер в 19:00</span>
+                            </li>
+                            <li class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-check text-so2-gold"></i>
+                                <span>Честный выбор победителей через бота</span>
+                            </li>
+                        </ul>
+
+                        <a href="https://t.me/your_channel_here" target="_blank" rel="noopener noreferrer" data-tg-link
+                           class="w-full inline-flex items-center justify-center gap-3 px-6 py-4 rounded-xl bg-gradient-to-r from-so2-gold to-so2-orange hover:brightness-110 text-black font-display font-bold text-xl uppercase tracking-wider transition-all shadow-lg">
+                            <i class="fa-brands fa-telegram text-2xl"></i>
+                            <span>Получить нож</span>
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Подвал сайта -->
+    <footer class="bg-so2-bg border-t border-so2-border py-8 text-center sm:text-left">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-xs text-slate-500">
+                © 2026 STANDOFF DROP. Фанатский проект с розыгрышами. Не аффилирован с Axlebolt Ltd.
+            </div>
+            <div class="flex items-center gap-6 text-xs text-slate-400">
+                <a href="#roulette-section" class="hover:text-so2-gold transition-colors">Промокоды</a>
+                <a href="#knives-section" class="hover:text-so2-gold transition-colors">Призы</a>
+                <a href="https://t.me/your_channel_here" target="_blank" rel="noopener noreferrer" data-tg-link class="text-sky-400 hover:underline">
+                    Telegram-канал розыгрышей
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Логика приложения -->
+    <script>
+        // Переменная со ссылкой на ваш Telegram-канал (обновляет все ссылки [data-tg-link])
+        const TELEGRAM_CHANNEL_URL = "https://t.me/your_channel_here";
+
+        document.querySelectorAll('[data-tg-link]').forEach(link => {
+            link.setAttribute('href', TELEGRAM_CHANNEL_URL);
+        });
+
+        // Звуковые эффекты (Tone.js)
+        let soundEnabled = true;
+        const soundToggleBtn = document.getElementById('sound-toggle');
+        const soundIcon = document.getElementById('sound-icon');
+
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundIcon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-rose-500';
+            showToast(soundEnabled ? 'Звуковые эффекты включены' : 'Звук отключен');
+        });
+
+        function playTickSound() {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const synth = new Tone.MembraneSynth({
+                    pitchDecay: 0.01,
+                    octaves: 2,
+                    envelope: { attack: 0.001, decay: 0.05, sustain: 0 }
+                }).toDestination();
+                synth.volume.value = -16;
+                synth.triggerAttackRelease("C4", "32n");
+            } catch (e) {}
+        }
+
+        function playWinSound() {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -10;
+                const now = Tone.now();
+                synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                synth.triggerAttackRelease(["G5", "B5", "D6"], "8n", now + 0.15);
+            } catch (e) {}
+        }
+
+        // Система уведомлений (Toast)
+        function showToast(message, type = 'gold') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const borderClass = type === 'success' ? 'border-emerald-500/60 text-emerald-300' : 'border-so2-gold/60 text-white';
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl bg-so2-card/95 backdrop-blur border ${borderClass} shadow-2xl text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid fa-bell text-so2-gold"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Рулетка промокодов Standoff 2
+        const promoPool = [
+            { title: '100 Gold на баланс', code: 'SO2-GOLD100-DROP', color: 'border-fuchsia-500', icon: 'fa-coins text-amber-400' },
+            { title: 'Кейс "Fable" (Бесплатно)', code: 'FABLE-CASE-2026', color: 'border-sky-500', icon: 'fa-box-open text-sky-400' },
+            { title: 'AKR "Treasure Hunter" (7 дн.)', code: 'AKR-HUNTER-FREE', color: 'border-rose-500', icon: 'fa-gun text-rose-400' },
+            { title: '50 Gold + Наклейка', code: 'SO2-GIFT50-WIN', color: 'border-sky-500', icon: 'fa-star text-amber-300' },
+            { title: 'Кейс "Empire" x2', code: 'EMPIRE-X2-PROMO', color: 'border-fuchsia-500', icon: 'fa-crown text-fuchsia-400' },
+            { title: 'AWM "Sport V2" (Пробный)', code: 'AWM-SPORT-2026', color: 'border-rose-500', icon: 'fa-crosshairs text-rose-400' },
+            { title: '250 Gold Супер-код', code: 'MEGA-GOLD-250SO2', color: 'border-amber-400', icon: 'fa-gem text-amber-400' }
+        ];
+
+        const track = document.getElementById('roulette-track');
+        const spinBtn = document.getElementById('spin-btn');
+        const spinBtnText = document.getElementById('spin-btn-text');
+        const spinsLeftEl = document.getElementById('spins-left');
+        const wonPromoBox = document.getElementById('won-promo-box');
+        const wonPrizeTitle = document.getElementById('won-prize-title');
+        const wonPromoCode = document.getElementById('won-promo-code');
+        const copyPromoBtn = document.getElementById('copy-promo-btn');
+
+        let spinsLeft = 3;
+        let isSpinning = false;
+        const CARD_WIDTH = 176;
+        const TOTAL_CARDS = 45;
+        let generatedItems = [];
+
+        function buildRouletteTrack() {
+            track.innerHTML = '';
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(0px)';
+            generatedItems = [];
+
+            for (let i = 0; i < TOTAL_CARDS; i++) {
+                const item = promoPool[Math.floor(Math.random() * promoPool.length)];
+                generatedItems.push(item);
+
+                const card = document.createElement('div');
+                card.className = `flex-shrink-0 w-[164px] h-32 sm:h-36 rounded-xl bg-so2-bg border-b-4 ${item.color} border-x border-t border-so2-border p-3 flex flex-col items-center justify-center text-center gap-2`;
+                card.innerHTML = `
+                    <div class="w-11 h-11 rounded-lg bg-so2-card flex items-center justify-center text-xl">
+                        <i class="fa-solid ${item.icon}"></i>
+                    </div>
+                    <div class="text-xs font-bold text-white leading-tight line-clamp-2">${item.title}</div>
+                    <span class="text-[10px] uppercase tracking-wider text-slate-500 font-mono">PROMO</span>
+                `;
+                track.appendChild(card);
+            }
+        }
+
+        buildRouletteTrack();
+
+        spinBtn.addEventListener('click', () => {
+            if (isSpinning) return;
+            if (spinsLeft <= 0) {
+                showToast('Попытки на сегодня закончились! Больше кодов в Telegram.');
+                return;
+            }
+
+            isSpinning = true;
+            spinsLeft--;
+            spinsLeftEl.textContent = spinsLeft;
+            spinBtn.disabled = true;
+            spinBtnText.textContent = 'Крутим...';
+            wonPromoBox.classList.add('hidden');
+
+            buildRouletteTrack();
+
+            const winningIndex = 36;
+            const winningItem = generatedItems[winningIndex];
+            const containerWidth = track.parentElement.offsetWidth;
+            const randomOffsetInsideCard = Math.floor(Math.random() * 60) - 30;
+            const targetX = (winningIndex * CARD_WIDTH) + (164 / 2) - (containerWidth / 2) + 16 + randomOffsetInsideCard;
+
+            let tickCount = 0;
+            const tickInterval = setInterval(() => {
+                tickCount++;
+                playTickSound();
+                if (tickCount > 24) clearInterval(tickInterval);
+            }, 150);
+
+            requestAnimationFrame(() => {
+                track.style.transition = 'transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1)';
+                track.style.transform = `translateX(-${targetX}px)`;
+            });
+
+            setTimeout(() => {
+                clearInterval(tickInterval);
+                playWinSound();
+                isSpinning = false;
+                spinBtn.disabled = spinsLeft <= 0;
+                spinBtnText.textContent = spinsLeft > 0 ? 'Крутить ещё раз' : 'Попытки исчерпаны';
+
+                wonPrizeTitle.textContent = winningItem.title;
+                wonPromoCode.textContent = winningItem.code;
+                wonPromoBox.classList.remove('hidden');
+                showToast(`Выпал промокод: ${winningItem.code}!`, 'success');
+            }, 4300);
+        });
+
+        copyPromoBtn.addEventListener('click', () => {
+            const codeText = wonPromoCode.textContent.trim();
+            const tempInput = document.createElement('textarea');
+            tempInput.value = codeText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Промокод ${codeText} скопирован!`, 'success');
+                copyPromoBtn.innerHTML = '<i class="fa-solid fa-check"></i><span>Скопировано</span>';
+                setTimeout(() => {
+                    copyPromoBtn.innerHTML = '<i class="fa-regular fa-copy"></i><span>Скопировать</span>';
+                }, 2000);
+            } catch (err) {
+                showToast('Выделите и скопируйте код вручную');
+            }
+            document.body.removeChild(tempInput);
+        });
+
+        // Таймер обратного отсчета до розыгрыша ножа
+        let totalSeconds = (2 * 86400) + (14 * 3600) + (45 * 60) + 30;
+        function updateCountdown() {
+            if (totalSeconds <= 0) totalSeconds = 172800;
+            totalSeconds--;
+
+            const days = Math.floor(totalSeconds / 86400);
+            const hours = Math.floor((totalSeconds % 86400) / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            document.getElementById('timer-days').textContent = String(days).padStart(2, '0');
+            document.getElementById('timer-hours').textContent = String(hours).padStart(2, '0');
+            document.getElementById('timer-minutes').textContent = String(minutes).padStart(2, '0');
+            document.getElementById('timer-seconds').textContent = String(seconds).padStart(2, '0');
+        }
+        setInterval(updateCountdown, 1000);
+
+        // Живая лента последних выдач призов
+        const sampleWinners = [
+            { nick: 'K1NG_SNIPER', id: 'ID: 84920142', prize: 'Промокод 100 Gold', time: 'только что', badge: 'text-amber-400' },
+            { nick: 'ShadowBlade', id: 'ID: 51290488', prize: 'Butterfly "Dragon Glass"', time: '2 мин. назад', badge: 'text-rose-400' },
+            { nick: 'PRO_IGROK_228', id: 'ID: 99310244', prize: 'Кейс "Fable"', time: '5 мин. назад', badge: 'text-sky-400' },
+            { nick: 'Vortex_SO2', id: 'ID: 44120951', prize: 'Промокод 250 Gold', time: '9 мин. назад', badge: 'text-amber-400' },
+            { nick: 'N1ghtMare', id: 'ID: 77341209', prize: 'M9 Bayonet "Scratch"', time: '14 мин. назад', badge: 'text-rose-400' }
+        ];
+
+        const winnersListEl = document.getElementById('winners-list');
+
+        function renderWinners() {
+            winnersListEl.innerHTML = sampleWinners.map(w => `
+                <div class="flex items-center justify-between p-3.5 rounded-xl bg-so2-card border border-so2-border hover:border-so2-gold/30 transition-colors">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-so2-bg border border-so2-border flex items-center justify-center font-display font-bold text-so2-gold">
+                            ${w.nick.charAt(0)}
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-white">${w.nick}</div>
+                            <div class="text-[11px] font-mono text-slate-500">${w.id}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs sm:text-sm font-bold ${w.badge}">${w.prize}</div>
+                        <div class="text-[11px] text-slate-500">${w.time}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        renderWinners();
+
+        const extraNicks = ['cybersport_ru', 'AwpMaster', 'DeagleOneTap', 'DarkHunter', 'Zxc_Standoff'];
+        const extraPrizes = ['Промокод 50 Gold', 'Кейс "Empire"', 'Промокод 100 Gold', 'Кейс "Fable"'];
+
+        setInterval(() => {
+            const randomNick = extraNicks[Math.floor(Math.random() * extraNicks.length)];
+            const randomPrize = extraPrizes[Math.floor(Math.random() * extraPrizes.length)];
+            const randomId = 'ID: ' + Math.floor(10000000 + Math.random() * 89999999);
+
+            sampleWinners.unshift({
+                nick: randomNick,
+                id: randomId,
+                prize: randomPrize,
+                time: 'только что',
+                badge: 'text-amber-400'
+            });
+            if (sampleWinners.length > 5) sampleWinners.pop();
+            renderWinners();
+        }, 12000);
+    </script>
+</body>
+</html>
